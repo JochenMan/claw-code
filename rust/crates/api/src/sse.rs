@@ -122,9 +122,20 @@ pub(crate) fn parse_frame_with_provider(
         return Ok(None);
     }
 
-    serde_json::from_str::<StreamEvent>(&payload)
-        .map(Some)
-        .map_err(|error| ApiError::json_deserialize(provider, model, &payload, error))
+    let event = serde_json::from_str::<StreamEvent>(&payload)
+        .map_err(|error| ApiError::json_deserialize(provider, model, &payload, error))?;
+
+    // Convert stream error events into ApiError so callers see a proper error.
+    if let StreamEvent::Error(ref err) = event {
+        return Err(ApiError::StreamError {
+            provider: provider.to_string(),
+            model: model.to_string(),
+            error_type: err.error.kind.clone(),
+            message: err.error.message.clone(),
+        });
+    }
+
+    Ok(Some(event))
 }
 
 #[cfg(test)]

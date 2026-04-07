@@ -53,6 +53,12 @@ pub enum ApiError {
         attempts: u32,
         last_error: Box<ApiError>,
     },
+    StreamError {
+        provider: String,
+        model: String,
+        error_type: String,
+        message: String,
+    },
     InvalidSseFrame(&'static str),
     BackoffOverflow {
         attempt: u32,
@@ -101,6 +107,7 @@ impl ApiError {
             | Self::InvalidApiKeyEnv(_)
             | Self::Io(_)
             | Self::Json { .. }
+            | Self::StreamError { .. }
             | Self::InvalidSseFrame(_)
             | Self::BackoffOverflow { .. } => false,
         }
@@ -119,6 +126,7 @@ impl ApiError {
             | Self::Http(_)
             | Self::Io(_)
             | Self::Json { .. }
+            | Self::StreamError { .. }
             | Self::InvalidSseFrame(_)
             | Self::BackoffOverflow { .. } => None,
         }
@@ -144,6 +152,7 @@ impl ApiError {
             Self::Http(_) | Self::InvalidSseFrame(_) | Self::BackoffOverflow { .. } => {
                 "provider_transport"
             }
+            Self::StreamError { .. } => "provider_error",
             Self::InvalidApiKeyEnv(_) | Self::Io(_) | Self::Json { .. } => "runtime_io",
         }
     }
@@ -166,6 +175,7 @@ impl ApiError {
             | Self::Http(_)
             | Self::Io(_)
             | Self::Json { .. }
+            | Self::StreamError { .. }
             | Self::InvalidSseFrame(_)
             | Self::BackoffOverflow { .. } => false,
         }
@@ -195,6 +205,7 @@ impl ApiError {
             | Self::Http(_)
             | Self::Io(_)
             | Self::Json { .. }
+            | Self::StreamError { .. }
             | Self::InvalidSseFrame(_)
             | Self::BackoffOverflow { .. } => false,
         }
@@ -282,6 +293,15 @@ impl Display for ApiError {
                 attempts,
                 last_error,
             } => write!(f, "api failed after {attempts} attempts: {last_error}"),
+            Self::StreamError {
+                provider,
+                model,
+                error_type,
+                message,
+            } => write!(
+                f,
+                "{provider} stream error for model {model} ({error_type}): {message}"
+            ),
             Self::InvalidSseFrame(message) => write!(f, "invalid sse frame: {message}"),
             Self::BackoffOverflow {
                 attempt,
