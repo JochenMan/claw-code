@@ -6512,6 +6512,9 @@ impl AnthropicRuntimeClient {
                     }
                     events.push(AssistantEvent::MessageStop);
                 }
+                ApiStreamEvent::Error(_) => {
+                    // Handled in the SSE parser; should not reach here.
+                }
             }
         }
 
